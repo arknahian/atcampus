@@ -13,11 +13,11 @@ export default async function Page({ searchParams }: PageProps) {
   if (!error) redirect("/");
 
   return (
-    <div className="container mx-auto max-w-screen-lg space-y-8 px-8 py-16">
+    <div className="container mx-auto max-w-5xl space-y-8 px-8 py-16">
       <div className="space-y-4">
         <ReturnButton href="/login" label="Login" />
 
-        <h1 className="text-3xl font-bold">Verify Email</h1>
+        <h1 className="font-bold text-3xl">Verify Email</h1>
       </div>
 
       <p className="text-destructive">

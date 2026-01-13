@@ -1,9 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-
-import { signIn } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { signIn } from "@/lib/auth-client";
 
 interface SignInOauthButtonProps {
   provider: "google" | "github";
@@ -15,13 +15,15 @@ export const SignInOauthButton = ({
   signUp,
 }: SignInOauthButtonProps) => {
   const [isPending, setIsPending] = useState(false);
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from") || "/";
 
   async function handleClick() {
     setIsPending(true);
 
     await signIn.social({
       provider,
-      callbackURL: "/",
+      callbackURL: from, // Use the 'from' parameter for OAuth callback
       errorCallbackURL: "/login/error",
     });
 
@@ -32,7 +34,7 @@ export const SignInOauthButton = ({
   const providerName = provider === "google" ? "Google" : "GitHub";
 
   return (
-    <Button onClick={handleClick} disabled={isPending}>
+    <Button disabled={isPending} onClick={handleClick}>
       Sign {action} with {providerName}
     </Button>
   );

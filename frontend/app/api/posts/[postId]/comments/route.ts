@@ -1,8 +1,7 @@
-import { NextRequest } from "next/server";
-
-import { CommentsPage, getCommentDataInclude } from "@/types/types";
-import { prisma } from "@/lib/db";
+import type { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { type CommentsPage, getCommentDataInclude } from "@/types/types";
 
 export async function GET(
   req: NextRequest,

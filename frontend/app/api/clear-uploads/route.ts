@@ -1,7 +1,7 @@
 import { UTApi } from "uploadthing/server";
 
 import { env } from "@/env.mjs";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
   try {

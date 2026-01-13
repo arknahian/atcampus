@@ -1,17 +1,16 @@
+"use client";
 import {
-  QueryKey,
+  type QueryKey,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { Bookmark } from "lucide-react";
-
-import { SaveJobInfo } from "@/types/types";
+import { toast } from "sonner";
 import kyInstance from "@/lib/ky";
 import { cn } from "@/lib/utils";
-
+import type { SaveJobInfo } from "@/types/types";
 import { Button } from "../ui/button";
-import { useToast } from "../ui/use-toast";
 
 interface BookmarkButtonProps {
   jobId: string;
@@ -22,8 +21,6 @@ export default function SaveJobButton({
   jobId,
   initialState,
 }: BookmarkButtonProps) {
-  const { toast } = useToast();
-
   const queryClient = useQueryClient();
 
   const queryKey: QueryKey = ["saveJob-info", jobId];
@@ -33,7 +30,7 @@ export default function SaveJobButton({
     queryFn: () =>
       kyInstance.get(`/api/jobs/${jobId}/saveJob`).json<SaveJobInfo>(),
     initialData: initialState,
-    staleTime: Infinity,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
   const { mutate } = useMutation({
@@ -42,9 +39,7 @@ export default function SaveJobButton({
         ? kyInstance.delete(`/api/jobs/${jobId}/saveJob`)
         : kyInstance.post(`/api/jobs/${jobId}/saveJob`),
     onMutate: async () => {
-      toast({
-        description: `Job ${data.isSaveJobByUser ? "un" : ""}saved`,
-      });
+      toast(`Job ${data.isSaveJobByUser ? "un" : ""}saved`);
 
       await queryClient.cancelQueries({ queryKey });
 
@@ -59,23 +54,20 @@ export default function SaveJobButton({
     onError(error, variables, context) {
       queryClient.setQueryData(queryKey, context?.previousState);
       console.error(error);
-      toast({
-        variant: "destructive",
-        description: "Something went wrong. Please try again.",
-      });
+      toast.error("Something went wrong. Please try again.");
     },
   });
 
   return (
     <Button
-      variant="outline"
-      onClick={() => mutate()}
       className="flex items-center gap-2"
+      onClick={() => mutate()}
+      variant="outline"
     >
       <Bookmark
         className={cn(
           "size-5",
-          data.isSaveJobByUser && "fill-primary text-primary",
+          data.isSaveJobByUser && "fill-primary text-primary"
         )}
       />
       Later

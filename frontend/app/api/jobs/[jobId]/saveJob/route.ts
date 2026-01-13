@@ -1,9 +1,9 @@
-import { SaveJobInfo } from "@/types/types";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import type { SaveJobInfo } from "@/types/types";
 
 export async function GET(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
   const { jobId } = await params;
@@ -14,7 +14,7 @@ export async function GET(
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const saveJob = await prisma.saveJob.findUnique({
+    const saveJob = await prisma.savedJob.findUnique({
       where: {
         userId_jobId: {
           userId: loggedInUser.id,
@@ -35,7 +35,7 @@ export async function GET(
 }
 
 export async function POST(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
   const { jobId } = await params;
@@ -46,7 +46,7 @@ export async function POST(
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    await prisma.saveJob.upsert({
+    await prisma.savedJob.upsert({
       where: {
         userId_jobId: {
           userId: loggedInUser.id,
@@ -68,7 +68,7 @@ export async function POST(
 }
 
 export async function DELETE(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
   const { jobId } = await params;
@@ -79,7 +79,7 @@ export async function DELETE(
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    await prisma.saveJob.deleteMany({
+    await prisma.savedJob.deleteMany({
       where: {
         userId: loggedInUser.id,
         jobId,

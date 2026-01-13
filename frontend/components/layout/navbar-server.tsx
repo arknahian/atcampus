@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import streamServerClient from "@/lib/stream";
 
@@ -35,10 +35,10 @@ export async function NavBarServer({
 
   return (
     <NavBar
-      scroll={scroll}
-      large={large}
-      initialNotificationCount={unreadNotificationsCount}
       initialMessageCount={unreadMessagesCount}
+      initialNotificationCount={unreadNotificationsCount}
+      large={large}
+      scroll={scroll}
     />
   );
 }

@@ -1,8 +1,9 @@
 "use server";
 
+import type { ApplicationStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
+import { notifyJobApplication } from "@/lib/services/notification-service";
 import { getCurrentUser } from "@/lib/session";
 
 export const applyJob = async (jobId: string) => {
@@ -33,25 +34,19 @@ export const applyJob = async (jobId: string) => {
       return { success: false, message: "You cannot apply to your own job." };
     }
 
-    // Use a transaction to create application and notification atomically
-    await prisma.$transaction(async (tx) => {
-      await tx.application.create({
-        data: {
-          applicantId: user.id,
-          jobId,
-          status: "pending",
-        },
-      });
-      await tx.notification.create({
-        data: {
-          issuerId: user.id,
-          recipientId: job.userId,
-          type: "APPLICATION", // Use a specific type for job applications
-          // Optionally add more fields (jobId, message, etc.)
-        },
-      });
+    // Create the application
+    await prisma.application.create({
+      data: {
+        applicantId: user.id,
+        jobId,
+        status: "PENDING",
+      },
     });
-    revalidatePath("/jobs");
+
+    // Notify the job creator about the new application
+    await notifyJobApplication(jobId, user.id, job.userId);
+
+    revalidatePath("/jobs", "page");
     return {
       success: true,
       message: "Job application submitted successfully.",
@@ -64,7 +59,7 @@ export const applyJob = async (jobId: string) => {
 
 export const updateApplicationStatus = async (
   applicationId: string,
-  newStatus: "pending" | "accepted" | "rejected",
+  newStatus: ApplicationStatus,
 ) => {
   const user = await getCurrentUser();
   if (!user || user.role !== "ORGANIZATION") throw new Error("Unauthorized");

@@ -1,44 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-
-// Common skill categories
-const skillCategories = [
-  { value: "programming", label: "Programming" },
-  { value: "design", label: "Design" },
-  { value: "marketing", label: "Marketing" },
-  { value: "business", label: "Business" },
-  { value: "communication", label: "Communication" },
-  { value: "leadership", label: "Leadership" },
-  { value: "research", label: "Research" },
-  { value: "teaching", label: "Teaching" },
-  { value: "writing", label: "Writing" },
-  { value: "languages", label: "Languages" },
-  { value: "data_analysis", label: "Data Analysis" },
-  { value: "project_management", label: "Project Management" },
-  { value: "engineering", label: "Engineering" },
-  { value: "science", label: "Science" },
-  { value: "mathematics", label: "Mathematics" },
-  { value: "arts", label: "Arts" },
-  { value: "music", label: "Music" },
-  { value: "sports", label: "Sports" },
-  { value: "other", label: "Other" },
-];
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SKILL_CATEGORIES } from "@/config/skills";
 
 interface SkillCategorySelectProps {
   value?: string;
@@ -49,49 +19,74 @@ export default function SkillCategorySelect({
   value,
   onChange,
 }: SkillCategorySelectProps) {
-  const [open, setOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSkill, setSelectedSkill] = useState("");
+
+  useEffect(() => {
+    if (value) {
+      // Find the category that contains this skill
+      for (const category of SKILL_CATEGORIES) {
+        const sub = category.skills.find((s) => s.value === value);
+        if (sub) {
+          setSelectedCategory(category.id);
+          setSelectedSkill(sub.value);
+          break;
+        }
+      }
+    }
+  }, [value]);
+
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    setSelectedSkill("");
+    onChange(""); // Reset if category changes
+  };
+
+  const handleSkillChange = (skillValue: string) => {
+    setSelectedSkill(skillValue);
+    onChange(skillValue);
+  };
+
+  const currentCategory = SKILL_CATEGORIES.find(
+    (cat) => cat.id === selectedCategory
+  );
+  const currentSkills = currentCategory?.skills || [];
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-        >
-          {value
-            ? skillCategories.find((category) => category.value === value)?.label
-            : "Select category..."}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-full p-0">
-        <Command>
-          <CommandInput placeholder="Search category..." />
-          <CommandEmpty>No category found.</CommandEmpty>
-          <CommandGroup className="max-h-64 overflow-y-auto">
-            {skillCategories.map((category) => (
-              <CommandItem
-                key={category.value}
-                value={category.value}
-                onSelect={(currentValue) => {
-                  onChange(currentValue);
-                  setOpen(false);
-                }}
-              >
-                <Check
-                  className={cn(
-                    "mr-2 h-4 w-4",
-                    value === category.value ? "opacity-100" : "opacity-0"
-                  )}
-                />
-                {category.label}
-              </CommandItem>
+    <div className="space-y-4">
+      <div>
+        <label htmlFor="category">Select Category: </label>
+        <Select onValueChange={handleCategoryChange} value={selectedCategory}>
+          <SelectTrigger id="category">
+            <SelectValue placeholder="-- Select a Category --" />
+          </SelectTrigger>
+          <SelectContent>
+            {SKILL_CATEGORIES.map((category) => (
+              <SelectItem key={category.id} value={category.id}>
+                {category.name}
+              </SelectItem>
             ))}
-          </CommandGroup>
-        </Command>
-      </PopoverContent>
-    </Popover>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {selectedCategory && (
+        <div>
+          <label htmlFor="skill">Select Skill: </label>
+          <Select onValueChange={handleSkillChange} value={selectedSkill}>
+            <SelectTrigger id="skill">
+              <SelectValue placeholder="-- Select a Skill --" />
+            </SelectTrigger>
+            <SelectContent>
+              {currentSkills.map((skill) => (
+                <SelectItem key={skill.value} value={skill.value}>
+                  {skill.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+    </div>
   );
 }

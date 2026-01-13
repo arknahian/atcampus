@@ -1,20 +1,18 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import { signUpEmailAction } from "@/actions/sign-up-email.action";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Briefcase, GraduationCap, HomeIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import * as React from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-
-import { signIn } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
-import { registerSchema, TRegister } from "@/lib/validations/auth";
+import { signUpEmailAction } from "@/actions/sign-up-email.action";
+import { Icons } from "@/components/shared/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Icons } from "@/components/shared/icons";
-
+import { signIn } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+import { registerSchema, type TRegister } from "@/lib/validations/auth";
 import {
   Form,
   FormControl,
@@ -31,13 +29,7 @@ interface UserRegisterFormProps {
   className?: string;
 }
 
-// const roleIcons: Record<UserRole, React.ElementType> = {
-//   STUDENT: GraduationCap,
-//   ORGANIZATION: Briefcase,
-//   INSTITUTION: HomeIcon, // Or UsersIcon if HomeIcon is not suitable
-// };
-
-interface UserAuthFormProps extends React.HTMLAttributes<HTMLDivElement> { }
+interface UserAuthFormProps extends React.HTMLAttributes<HTMLDivElement> {}
 
 export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
   const [currentStep, setCurrentStep] = React.useState(1);
@@ -45,10 +37,10 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
     resolver: zodResolver(registerSchema),
     mode: "onChange", // Validate on change for better UX
     defaultValues: {
+      name: "",
       email: "",
       password: "",
-      name: "",
-      role: UserRole.STUDENT, // Default to undefined or a specific role if preferred
+      role: UserRole.STUDENT,
       institution: "",
       instituteId: "",
     },
@@ -57,6 +49,8 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
   const [isGoogleLoading, setIsGoogleLoading] = React.useState<boolean>(false);
 
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from") || "/";
 
   const role = form.watch("role");
   async function onSubmit(data: TRegister) {
@@ -72,13 +66,11 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
         }
       } else if (result.success) {
         form.reset();
-        if (
-          data.role === UserRole.INSTITUTION ||
-          data.role === UserRole.ORGANIZATION
-        ) {
+        if (data.role === "INSTITUTION" || data.role === "ORGANIZATION") {
           router.push("/pending-approval");
         } else {
-          router.push("/register/success");
+          // Redirect to the intended destination or success page
+          router.push(from === "/" ? "/register/success" : from);
         }
         toast.success(
           result.message || "Verification link has been sent to your mail",
@@ -97,7 +89,6 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
     if (currentStep === 1) {
       fieldsToValidate = ["role"];
     }
-    // Add more steps and fields to validate as needed
 
     const isValidStep = await form.trigger(fieldsToValidate);
     if (isValidStep) {
@@ -122,49 +113,96 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
             {currentStep === 1 && (
               <div className="grid gap-2 place-self-center">
                 <FormField
-                  name="role"
                   control={form.control}
+                  name="role"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel htmlFor="role" className="text-2xl">
+                      <FormLabel className="text-2xl" htmlFor="role">
                         Choose Your Role
                       </FormLabel>
                       <FormControl>
                         <RadioGroup
+                          className="grid grid-cols-2 gap-4 max-md:grid-cols-1"
                           onValueChange={field.onChange}
-                          defaultValue={field.value} // Removed defaultValue to ensure selected value is captured
-                          className="flex items-center justify-center space-x-3 max-md:space-x-1.5 flex-wrap"
+                          value={field.value}
                         >
-                          <FormItem className="flex items-center gap-3 border p-5 rounded-xl">
+                          <FormItem className="flex items-start gap-3 rounded-xl border p-4 transition-colors hover:bg-accent/50">
                             <FormControl>
-                              <RadioGroupItem value={UserRole.STUDENT} />
+                              <RadioGroupItem
+                                className="mt-1"
+                                value={"STUDENT"}
+                              />
                             </FormControl>
-                            <FormLabel className="font-normal flex flex-col items-center justify-center">
-                              <GraduationCap className="size-7" />
-                              STUDENT
-                            </FormLabel>
+                            <div className="space-y-1">
+                              <FormLabel className="flex items-center gap-2 font-medium">
+                                <GraduationCap className="size-5" />
+                                Student
+                              </FormLabel>
+                              <p className="text-muted-foreground text-sm">
+                                Join as a student to access courses and learning
+                                materials
+                              </p>
+                            </div>
                           </FormItem>
-                          <FormItem className="flex items-center gap-3 border p-5 rounded-xl">
+                          <FormItem className="flex items-start gap-3 rounded-xl border p-4 transition-colors hover:bg-accent/50">
                             <FormControl>
-                              <RadioGroupItem value={UserRole.ORGANIZATION} />
+                              <RadioGroupItem
+                                className="mt-1"
+                                value={"PROFESSOR"}
+                              />
                             </FormControl>
-                            <FormLabel className="font-normal flex flex-col items-center justify-center">
-                              <Briefcase className="size-7" />
-                              ORGANIZATION
-                            </FormLabel>
+                            <div className="space-y-1">
+                              <FormLabel className="flex items-center gap-2 font-medium">
+                                <HomeIcon className="size-5" />
+                                Professor
+                              </FormLabel>
+                              <p className="text-muted-foreground text-sm">
+                                Teach courses and manage student interactions
+                              </p>
+                            </div>
                           </FormItem>
-                          <FormItem className="flex items-center gap-3 border p-5 rounded-xl">
+                          <FormItem className="flex items-start gap-3 rounded-xl border p-4 transition-colors hover:bg-accent/50">
                             <FormControl>
-                              <RadioGroupItem value={UserRole.INSTITUTION} />
+                              <RadioGroupItem
+                                className="mt-1"
+                                value={"ORGANIZATION"}
+                              />
                             </FormControl>
-                            <FormLabel className="font-normal flex flex-col items-center justify-center">
-                              <HomeIcon className="size-7" />
-                              INSTITUTION
-                            </FormLabel>
+                            <div className="space-y-1">
+                              <FormLabel className="flex items-center gap-2 font-medium">
+                                <Briefcase className="size-5" />
+                                Organization
+                              </FormLabel>
+                              <p className="text-muted-foreground text-sm">
+                                Register your company for recruitment and
+                                partnerships
+                              </p>
+                            </div>
+                          </FormItem>
+                          <FormItem className="flex items-start gap-3 rounded-xl border p-4 transition-colors hover:bg-accent/50">
+                            <FormControl>
+                              <RadioGroupItem
+                                className="mt-1"
+                                value={"INSTITUTION"}
+                              />
+                            </FormControl>
+                            <div className="space-y-1">
+                              <FormLabel className="flex items-center gap-2 font-medium">
+                                <HomeIcon className="size-5" />
+                                Institution
+                              </FormLabel>
+                              <p className="text-muted-foreground text-sm">
+                                Register your university or college for
+                                institutional access
+                              </p>
+                            </div>
                           </FormItem>
                         </RadioGroup>
                       </FormControl>
-                      <FormDescription>Select your role</FormDescription>
+                      <FormDescription>
+                        Choose the role that best describes you. This determines
+                        your access level and features.
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -183,39 +221,49 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
                     <FormControl>
                       <Input
                         {...field}
-                        id="name"
-                        placeholder={
-                          role === UserRole.STUDENT
-                            ? "full name"
-                            : "organization name"
-                        }
                         autoCapitalize="none"
                         autoComplete="name"
                         autoCorrect="off"
                         disabled={isLoading || isGoogleLoading}
+                        id="name"
+                        placeholder={
+                          role === UserRole.STUDENT
+                            ? "full name" // Assuming full name for students
+                            : role === UserRole.ORGANIZATION
+                              ? "organization name" // Assuming organization name for organizations
+                              : role === UserRole.INSTITUTION
+                                ? "institution name" // Assuming institution name for institutions
+                                : role === UserRole.PROFESSOR
+                                  ? "professor name" // Assuming professor name for professors
+                                  : "full name" // Default case or fallback
+                        }
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              {role === UserRole.STUDENT && (
+              {(role === UserRole.STUDENT || role === UserRole.PROFESSOR) && (
                 <FormField
                   control={form.control}
                   name="instituteId"
                   render={({ field }) => (
                     <FormItem className="grid gap-1">
-                      <FormLabel htmlFor="instituteId">Student Id</FormLabel>
+                      <FormLabel htmlFor="instituteId">
+                        {role === UserRole.STUDENT
+                          ? "Student Id"
+                          : "Professor Id"}
+                      </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
-                          id="instituteId"
-                          placeholder="0910203"
-                          type="number"
                           autoCapitalize="none"
                           autoComplete="instituteId"
                           autoCorrect="off"
                           disabled={isLoading || isGoogleLoading}
+                          id="instituteId"
+                          placeholder="0910203"
+                          type="number"
                         />
                       </FormControl>
                       <FormMessage />
@@ -232,19 +280,20 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
                     <FormControl>
                       <Input
                         {...field}
-                        id="institution"
-                        placeholder={`${role === UserRole.STUDENT ? "college/university name" : "institute website"}`}
                         autoCapitalize="none"
                         autoComplete="institution"
                         autoCorrect="off"
                         disabled={isLoading || isGoogleLoading}
+                        id="institution"
+                        placeholder={`${role === UserRole.STUDENT || role === UserRole.PROFESSOR ? "college/university name" : "institute website"}`}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              {role !== UserRole.STUDENT && (
+              {(role === UserRole.ORGANIZATION ||
+                role === UserRole.INSTITUTION) && (
                 <FormField
                   control={form.control}
                   name="phone"
@@ -255,12 +304,12 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
                         <Input
                           type="telephone"
                           {...field}
-                          id="telephone"
-                          placeholder="05555555555"
                           autoCapitalize="none"
                           autoComplete="tel"
                           autoCorrect="off"
                           disabled={isLoading || isGoogleLoading}
+                          id="telephone"
+                          placeholder="05555555555"
                         />
                       </FormControl>
                       <FormMessage />
@@ -277,12 +326,12 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
                     <FormControl>
                       <Input
                         {...field}
-                        id="email"
-                        placeholder="example.edu@gmail.com"
                         autoCapitalize="none"
                         autoComplete="email"
                         autoCorrect="off"
                         disabled={isLoading || isGoogleLoading}
+                        id="email"
+                        placeholder="example.edu@gmail.com"
                       />
                     </FormControl>
                     <FormMessage />
@@ -298,13 +347,13 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
                     <FormControl>
                       <Input
                         {...field}
-                        id="password"
-                        placeholder="********"
-                        type="password"
                         autoCapitalize="none"
                         autoComplete="none"
                         autoCorrect="off"
                         disabled={isLoading || isGoogleLoading}
+                        id="password"
+                        placeholder="********"
+                        type="password"
                       />
                     </FormControl>
                     <FormMessage />
@@ -316,29 +365,32 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
           <div className="flex items-center justify-between gap-2">
             {currentStep > 1 && (
               <Button
-                type="button"
-                onClick={prevStep}
-                className={cn(buttonVariants({ variant: "ghost" }))}
+                className={cn(buttonVariants({ variant: "default" }))}
                 disabled={isLoading}
+                onClick={prevStep}
+                type="button"
               >
                 Previous
               </Button>
             )}
             {currentStep < 2 && (
               <Button
-                type="button"
-                onClick={nextStep}
-                className={cn(buttonVariants({ variant: "ghost" }), "self-end")}
+                className={cn(
+                  buttonVariants({ variant: "default" }),
+                  "self-end",
+                )}
                 disabled={isLoading || (currentStep === 1 && !role)}
+                onClick={nextStep}
+                type="button"
               >
                 Next
               </Button>
             )}
             {currentStep === 2 && (
               <Button
-                type="submit"
                 className={cn(buttonVariants())}
-                disabled={isLoading} // Disable if form is not valid
+                disabled={isLoading}
+                type="submit" // Disable if form is not valid
               >
                 {isLoading && (
                   <Icons.spinner className="mr-2 size-4 animate-spin" />
@@ -354,23 +406,23 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
           <span className="w-full border-t" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background text-muted-foreground px-2">
+          <span className="bg-background px-2 text-muted-foreground">
             Or continue with
           </span>
         </div>
       </div>
-      <button
-        type="button"
+      <Button
         className={cn(buttonVariants({ variant: "outline" }))}
+        disabled={isLoading || isGoogleLoading}
         onClick={async () => {
           setIsGoogleLoading(true);
           await signIn.social({
             provider: "google",
-            callbackURL: "/",
+            callbackURL: from, // Use the 'from' parameter for OAuth callback
             errorCallbackURL: "/login/error",
           });
         }}
-        disabled={isLoading || isGoogleLoading}
+        type="button"
       >
         {isGoogleLoading ? (
           <Icons.spinner className="mr-2 size-4 animate-spin" />
@@ -378,7 +430,7 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
           <Icons.google className="mr-2 size-4" />
         )}{" "}
         Google
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,9 +1,9 @@
-import { BookmarkInfo } from "@/types/types";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import type { BookmarkInfo } from "@/types/types";
 
 export async function GET(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ postId: string }> },
 ) {
   const { postId } = await params;
@@ -16,7 +16,7 @@ export async function GET(
 
     const bookmark = await prisma.bookmark.findUnique({
       where: {
-        userId_postId: {
+        postId_userId: {
           userId: loggedInUser.id,
           postId,
         },
@@ -35,7 +35,7 @@ export async function GET(
 }
 
 export async function POST(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ postId: string }> },
 ) {
   const { postId } = await params;
@@ -48,7 +48,7 @@ export async function POST(
 
     await prisma.bookmark.upsert({
       where: {
-        userId_postId: {
+        postId_userId: {
           userId: loggedInUser.id,
           postId,
         },
@@ -68,7 +68,7 @@ export async function POST(
 }
 
 export async function DELETE(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ postId: string }> },
 ) {
   const { postId } = await params;

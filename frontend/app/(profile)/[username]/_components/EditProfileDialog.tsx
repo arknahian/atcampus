@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import Image, { StaticImageData } from "next/image";
+"use client";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera } from "lucide-react";
+import Image, { type StaticImageData } from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Resizer from "react-image-file-resizer";
-
-import { UserData } from "@/types/types";
-import {
-  updateUserProfileSchema,
-  UpdateUserProfileValues,
-} from "@/lib/validations/validation";
+import LoadingButton from "@/components/feed/LoadingButton";
+import CropImageDialog from "@/components/shared/CropImageDialog";
 import {
   Dialog,
   DialogContent,
@@ -28,8 +26,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import LoadingButton from "@/components/feed/LoadingButton";
-import CropImageDialog from "@/components/shared/CropImageDialog";
+import {
+  type UpdateUserProfileValues,
+  updateUserProfileSchema,
+} from "@/lib/validations/validation";
+import type { UserData } from "@/types/types";
 
 import { useUpdateProfileMutation } from "./mutations";
 
@@ -49,9 +50,10 @@ export default function EditProfileDialog({
     defaultValues: {
       name: user.name,
       bio: user.bio || "",
-      institution: user.institution || "",
-      instituteId: user.instituteId || "",
-      currentSeamster: user.currentSeamster || 0,
+      currentSemester: user.currentSemester || 0,
+      website: user.website || "",
+      summary: user.summary || "",
+      location: user.location || "",
     },
   });
 
@@ -61,10 +63,10 @@ export default function EditProfileDialog({
   const [croppedCover, setCroppedCover] = useState<Blob | null>(null);
 
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string>(
-    user.image || "",
+    user.image || ""
   );
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string>(
-    user.coverImage || "",
+    user.coverImage || ""
   );
 
   useEffect(() => {
@@ -72,7 +74,8 @@ export default function EditProfileDialog({
       const url = URL.createObjectURL(croppedAvatar);
       setAvatarPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
-    } else if (user.image) {
+    }
+    if (user.image) {
       setAvatarPreviewUrl(user.image);
     }
   }, [croppedAvatar, user.image]);
@@ -82,7 +85,8 @@ export default function EditProfileDialog({
       const url = URL.createObjectURL(croppedCover);
       setCoverPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
-    } else if (user.coverImage) {
+    }
+    if (user.coverImage) {
       setCoverPreviewUrl(user.coverImage);
     }
   }, [croppedCover, user.coverImage]);
@@ -90,13 +94,13 @@ export default function EditProfileDialog({
   async function onSubmit(values: UpdateUserProfileValues) {
     const newAvatarFile = croppedAvatar
       ? new File([croppedAvatar], `avatar_${user.id}.webp`, {
-          type: "image/webp",
-        })
+        type: "image/webp",
+      })
       : undefined;
     const newCoverFile = croppedCover
       ? new File([croppedCover], `cover_${user.id}.webp`, {
-          type: "image/webp",
-        })
+        type: "image/webp",
+      })
       : undefined;
 
     mutation.mutate(
@@ -113,12 +117,12 @@ export default function EditProfileDialog({
           setCoverPreviewUrl(user.coverImage || "");
           onOpenChange(false);
         },
-      },
+      }
     );
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="max-h-[90vh] w-full max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit profile</DialogTitle>
@@ -126,20 +130,20 @@ export default function EditProfileDialog({
         <div className="space-y-1.5">
           <Label>Avatar</Label>
           <AvatarInput
-            src={avatarPreviewUrl}
             onImageCropped={setCroppedAvatar}
+            src={avatarPreviewUrl}
           />
         </div>
         <div className="space-y-1.5">
           <Label>Cover Image</Label>
           <CoverImageInput
-            src={coverPreviewUrl}
             onImageCropped={setCroppedCover}
+            src={coverPreviewUrl}
           />
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+          <form className="space-y-3" onSubmit={form.handleSubmit(onSubmit)}>
             <FormField
               control={form.control}
               name="name"
@@ -160,9 +164,25 @@ export default function EditProfileDialog({
                 <FormItem>
                   <FormLabel>Bio</FormLabel>
                   <FormControl>
+                    <Input type="text"
+                      placeholder="bio"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="summary"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Summary</FormLabel>
+                  <FormControl>
                     <Textarea
-                      placeholder="Tell us a little bit about yourself"
                       className="resize-none"
+                      placeholder="Tell us a little bit about yourself"
                       {...field}
                     />
                   </FormControl>
@@ -172,12 +192,12 @@ export default function EditProfileDialog({
             />
             <FormField
               control={form.control}
-              name="institution"
+              name='website'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Institution</FormLabel>
+                  <FormLabel>Website</FormLabel>
                   <FormControl>
-                    <Input placeholder="institution name" {...field} />
+                    <Input type="url" placeholder='website' {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -185,38 +205,46 @@ export default function EditProfileDialog({
             />
             <FormField
               control={form.control}
-              name="instituteId"
+              name='location'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Institute Id</FormLabel>
+                  <FormLabel>Location</FormLabel>
                   <FormControl>
-                    <Input placeholder="institution id" {...field} />
+                    <Input placeholder='location' {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="currentSeamster"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Current Seamester</FormLabel>
-                  <FormControl>
-                    <Input
-                      min={0}
-                      max={100}
-                      type="number"
-                      placeholder="current seamester"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {user.role === "STUDENT" && (
+              <FormField
+                control={form.control}
+                name="currentSemester"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Current Semester</FormLabel>
+                    <FormControl>
+                      <Input
+                        max={100}
+                        min={0}
+                        placeholder="Current semester"
+                        type="number"
+                        {...field}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          field.onChange(
+                            value === "" ? 0 : Number.parseInt(value, 10)
+                          );
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <DialogFooter>
-              <LoadingButton type="submit" loading={mutation.isPending}>
+              <LoadingButton loading={mutation.isPending} type="submit">
                 Save
               </LoadingButton>
             </DialogFooter>
@@ -248,48 +276,48 @@ export function AvatarInput({ src, onImageCropped }: AvatarInputProps) {
       100,
       0,
       (uri) => setImageToCrop(uri as File),
-      "file",
+      "file"
     );
   }
 
   return (
     <>
       <input
-        type="file"
         accept="image/*"
+        className="sr-only hidden"
         onChange={(e) => onImageSelected(e.target.files?.[0])}
         ref={fileInputRef}
-        className="sr-only hidden"
+        type="file"
       />
       <button
-        type="button"
-        onClick={() => fileInputRef.current?.click()}
-        className="group relative block"
         aria-label="Change avatar"
+        className="group relative block"
+        onClick={() => fileInputRef.current?.click()}
+        type="button"
       >
         <Image
-          src={src}
           alt="Avatar preview"
-          width={150}
-          height={150}
           className="size-20 flex-none rounded-full border-2 border-gray-200 object-cover shadow"
-          key={typeof src === "string" ? src : src.src} // Use string URL as key
+          height={150}
+          key={typeof src === "string" ? src : src.src}
+          src={src}
+          width={150} // Use string URL as key
         />
-        <span className="bg-opacity-30 group-hover:bg-opacity-25 absolute inset-0 m-auto flex size-12 items-center justify-center rounded-full bg-black text-white transition-colors duration-200">
+        <span className="absolute inset-0 m-auto flex size-12 items-center justify-center rounded-full bg-black bg-opacity-30 text-white transition-colors duration-200 group-hover:bg-opacity-25">
           <Camera size={24} />
         </span>
       </button>
       {imageToCrop && (
         <CropImageDialog
-          src={URL.createObjectURL(imageToCrop)}
           cropAspectRatio={1}
-          onCropped={onImageCropped}
           onClose={() => {
             setImageToCrop(undefined);
             if (fileInputRef.current) {
               fileInputRef.current.value = "";
             }
           }}
+          onCropped={onImageCropped}
+          src={URL.createObjectURL(imageToCrop)}
         />
       )}
     </>
@@ -317,48 +345,48 @@ function CoverImageInput({
       100,
       0,
       (uri) => setImageToCrop(uri as File),
-      "file",
+      "file"
     );
   }
 
   return (
     <>
       <input
-        type="file"
         accept="image/*"
+        className="sr-only hidden"
         onChange={(e) => onImageSelected(e.target.files?.[0])}
         ref={fileInputRef}
-        className="sr-only hidden"
+        type="file"
       />
       <button
-        type="button"
-        onClick={() => fileInputRef.current?.click()}
-        className="group relative block w-full"
         aria-label="Change cover image"
+        className="group relative block w-full"
+        onClick={() => fileInputRef.current?.click()}
+        type="button"
       >
         <Image
-          src={src}
           alt="Cover preview"
-          width={600}
-          height={200}
           className="h-32 w-full rounded-lg border-2 border-gray-200 object-cover shadow"
-          key={typeof src === "string" ? src : src.src} // Use string URL as key
+          height={200}
+          key={typeof src === "string" ? src : src.src}
+          src={src}
+          width={600} // Use string URL as key
         />
-        <span className="bg-opacity-30 group-hover:bg-opacity-25 absolute inset-0 m-auto flex items-center justify-center rounded-lg bg-black text-white transition-colors duration-200">
+        <span className="absolute inset-0 m-auto flex items-center justify-center rounded-lg bg-black bg-opacity-30 text-white transition-colors duration-200 group-hover:bg-opacity-25">
           <Camera size={32} />
         </span>
       </button>
       {imageToCrop && (
         <CropImageDialog
-          src={URL.createObjectURL(imageToCrop)}
           cropAspectRatio={3}
-          onCropped={onImageCropped}
           onClose={() => {
             setImageToCrop(undefined);
             if (fileInputRef.current) {
               fileInputRef.current.value = "";
             }
           }}
+          onCropped={onImageCropped}
+          src={URL.createObjectURL(imageToCrop)}
         />
       )}
     </>

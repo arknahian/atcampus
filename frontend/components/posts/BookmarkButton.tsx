@@ -1,16 +1,15 @@
+"use client";
 import {
-  QueryKey,
+  type QueryKey,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { Bookmark } from "lucide-react";
-
-import { BookmarkInfo } from "@/types/types";
+import { toast } from "sonner";
 import kyInstance from "@/lib/ky";
 import { cn } from "@/lib/utils";
-
-import { useToast } from "../ui/use-toast";
+import type { BookmarkInfo } from "@/types/types";
 
 interface BookmarkButtonProps {
   postId: string;
@@ -21,8 +20,6 @@ export default function BookmarkButton({
   postId,
   initialState,
 }: BookmarkButtonProps) {
-  const { toast } = useToast();
-
   const queryClient = useQueryClient();
 
   const queryKey: QueryKey = ["bookmark-info", postId];
@@ -32,7 +29,7 @@ export default function BookmarkButton({
     queryFn: () =>
       kyInstance.get(`/api/posts/${postId}/bookmark`).json<BookmarkInfo>(),
     initialData: initialState,
-    staleTime: Infinity,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
   const { mutate } = useMutation({
@@ -41,9 +38,7 @@ export default function BookmarkButton({
         ? kyInstance.delete(`/api/posts/${postId}/bookmark`)
         : kyInstance.post(`/api/posts/${postId}/bookmark`),
     onMutate: async () => {
-      toast({
-        description: `Post ${data.isBookmarkedByUser ? "un" : ""}bookmarked`,
-      });
+      toast(`Post ${data.isBookmarkedByUser ? "un" : ""}bookmarked`);
 
       await queryClient.cancelQueries({ queryKey });
 
@@ -55,22 +50,23 @@ export default function BookmarkButton({
 
       return { previousState };
     },
-    onError(error, variables, context) {
+    onError(error, _variables, context) {
       queryClient.setQueryData(queryKey, context?.previousState);
       console.error(error);
-      toast({
-        variant: "destructive",
-        description: "Something went wrong. Please try again.",
-      });
+      toast.error("Something went wrong. Please try again.");
     },
   });
 
   return (
-    <button onClick={() => mutate()} className="flex items-center gap-2">
+    <button
+      className="flex items-center gap-2"
+      onClick={() => mutate()}
+      type="button"
+    >
       <Bookmark
         className={cn(
           "size-5",
-          data.isBookmarkedByUser && "fill-primary text-primary",
+          data.isBookmarkedByUser && "fill-primary text-primary"
         )}
       />
     </button>

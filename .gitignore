@@ -46,6 +46,8 @@ next-env.d.ts
 /.vscode/
 /.trae/
 /.github/
+/.kiro/
+/.qoder/
 
 # prisma
 /generated

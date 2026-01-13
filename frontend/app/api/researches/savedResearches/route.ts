@@ -1,8 +1,7 @@
-import { NextRequest } from "next/server";
-
-import { getResearchDataInclude, ResearchesPage } from "@/types/types";
-import { prisma } from "@/lib/db";
+import type { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { getResearchDataInclude, type ResearchesPage } from "@/types/types";
 
 export async function GET(req: NextRequest) {
   try {
@@ -16,7 +15,7 @@ export async function GET(req: NextRequest) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const saveResearches = await prisma.saveResearch.findMany({
+    const saveResearches = await prisma.savedResearch.findMany({
       where: {
         userId: user.id,
       },

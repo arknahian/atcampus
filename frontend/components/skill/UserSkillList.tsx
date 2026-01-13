@@ -1,75 +1,39 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { UserSkillData } from "@/types/types";
 import { useSession } from "@/lib/auth-client";
-
-import { getSkillEndorsements } from "./endorsement.actions";
-import UserSkillCard from "./UserSkillCard";
+import type { UserData, UserSkillData } from "@/types/types";
+import SkillManager from "./SkillManager";
 
 interface UserSkillListProps {
   skills: UserSkillData[];
   userId: string;
+  currentUser: UserData;
+  canEdit?: boolean;
+  onSkillUpdated?: () => void;
 }
 
-export default function UserSkillList({ skills, userId }: UserSkillListProps) {
+export default function UserSkillList({
+  skills,
+  userId,
+  currentUser,
+  canEdit,
+  onSkillUpdated,
+}: UserSkillListProps) {
   const { data: session } = useSession();
-  const [endorsedSkillIds, setEndorsedSkillIds] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const currentUserId = session?.user?.id;
 
-  // Fetch current user's endorsements
-  useEffect(() => {
-    const fetchEndorsements = async () => {
-      if (!session?.user?.id || session.user.id === userId) {
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        // Get all endorsements for each skill
-        const endorsedIds: string[] = [];
-
-        for (const skill of skills) {
-          const endorsements = await getSkillEndorsements(skill.id);
-          const hasEndorsed = endorsements.some(
-            (e) => e.endorserId === session.user?.id,
-          );
-
-          if (hasEndorsed) {
-            endorsedIds.push(skill.id);
-          }
-        }
-
-        setEndorsedSkillIds(endorsedIds);
-      } catch (error) {
-        console.error("Error fetching endorsements:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchEndorsements();
-  }, [skills, session?.user?.id, userId]);
-
-  if (skills.length === 0) {
-    return (
-      <div className="text-muted-foreground py-6 text-center">
-        No skills added yet
-      </div>
-    );
-  }
+  // Get endorsements for current user
+  const currentUserEndorsements = skills
+    .filter(
+      (skill) => skill._count?.endorsements && skill._count.endorsements > 0
+    )
+    .map((skill) => skill.id);
 
   return (
-    <div className="space-y-1 grid grid-cols-2 max-md:grid-cols-1 gap-1">
-      {skills.map((skill) => (
-        <UserSkillCard
-          key={skill.id}
-          skill={skill}
-          userId={userId}
-          currentUserEndorsements={endorsedSkillIds}
-        />
-      ))}
-    </div>
+    <SkillManager
+      currentUser={currentUser}
+      currentUserEndorsements={currentUserEndorsements}
+      userId={userId}
+    />
   );
 }

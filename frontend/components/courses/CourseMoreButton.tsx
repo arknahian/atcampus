@@ -1,7 +1,9 @@
+"use client";
+import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MoreHorizontal, Trash2 } from "lucide-react";
 
-import { JobData } from "@/types/types";
+import type { CourseData } from "@/types/types";
 
 import { Button } from "../ui/button";
 import {
@@ -11,38 +13,52 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 
-// import DeletePostDialog from "./DeletePostDialog";
+import DeleteCourseDialog from "./DeleteCourseDialog";
 
-interface JobMoreButtonProps {
-  job: JobData;
+interface CourseMoreButtonProps {
+  course: CourseData;
   className?: string;
 }
 
-export default function JobMoreButton({ job, className }: JobMoreButtonProps) {
+export default function CourseMoreButton({
+  course,
+  className,
+}: CourseMoreButtonProps) {
+  const router = useRouter();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  const handleEdit = () => {
+    router.push(`/courses/createCourse?edit=${course.id}`);
+  };
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon" variant="ghost" className={className}>
-            <MoreHorizontal className="text-muted-foreground size-5" />
+          <Button className={className} size="icon" variant="ghost">
+            <MoreHorizontal className="size-5 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
+          <DropdownMenuItem onClick={handleEdit}>
+            <span className="flex items-center gap-3">
+              <Edit className="size-4" />
+              Edit
+            </span>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setShowDeleteDialog(true)}>
-            <span className="text-destructive flex items-center gap-3">
+            <span className="flex items-center gap-3 text-destructive">
               <Trash2 className="size-4" />
               Delete
             </span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {/* <DeleteJobDialog
-        job={job}
-        open={showDeleteDialog}
+      <DeleteCourseDialog
+        course={course}
         onClose={() => setShowDeleteDialog(false)}
-      /> */}
+        open={showDeleteDialog}
+      />
     </>
   );
 }

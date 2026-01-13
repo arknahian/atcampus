@@ -1,4 +1,13 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ReturnButton } from "@/components/auth/return-button";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function PendingApprovalPage() {
   return (
@@ -11,11 +20,15 @@ export default function PendingApprovalPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <p className="text-sm text-muted-foreground">
-            You will receive an email notification once your account status changes.
-            Thank you for your patience.
+          <p className="text-muted-foreground text-sm">
+            You will receive an email notification once your account status
+            changes. Thank you for your patience.
           </p>
         </CardContent>
+        <CardFooter className="flex items-center justify-between gap-2">
+          <ReturnButton href="/login" label="Go to Login" />
+          <SignOutButton />
+        </CardFooter>
       </Card>
     </div>
   );

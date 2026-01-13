@@ -1,9 +1,9 @@
 "use server";
 
+import type { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { UserRole } from "@prisma/client";
 
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { userRoleSchema } from "@/lib/validations/user";
 
@@ -33,7 +33,7 @@ export async function updateUserRole(userId: string, data: FormData) {
 
     revalidatePath("/dashboard/settings");
     return { status: "success" };
-  } catch (error) {
+  } catch (_error) {
     // console.log(error)
     return { status: "error" };
   }

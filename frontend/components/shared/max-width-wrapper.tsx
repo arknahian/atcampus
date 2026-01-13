@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ export default function MaxWidthWrapper({
     <div
       className={cn(
         "container",
-        large ? "max-w-(--breakpoint-2xl)" : "max-w-7xl",
+        large ? "max-w-(--breakpoint-2xl)" : "",
         className,
       )}
     >

@@ -1,16 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDownIcon, Loader2, MailPlus, PlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-
-import type { ActiveOrganization, Session } from "@/types/auth-types";
-import {
-  organization,
-  useListOrganizations,
-  useSession,
-} from "@/lib/auth-client";
+import { AvatarInput } from "@/app/(profile)/[username]/_components/EditProfileDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,29 +34,98 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AvatarInput } from "@/app/(profile)/[username]/_components/EditProfileDialog";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  organization,
+  useListOrganizations,
+  useSession,
+} from "@/lib/auth-client";
+import type { ActiveOrganization, Session } from "@/types/auth-types";
+import { useAssignFacultyToMemberMutation } from "./facultyMutations";
+
+// Add this interface for Faculty
+interface Faculty {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+}
+
+// Extended Member type to include faculty information
+interface ExtendedMember {
+  id: string;
+  userId: string;
+  organizationId: string;
+  role: "member" | "admin" | "owner";
+  createdAt: Date;
+  facultyId?: string | null;
+  faculty?: Faculty | null;
+  user: {
+    email: string;
+    name: string;
+    image?: string;
+  };
+}
+
+// Extended ActiveOrganization type with proper member typing
+interface ExtendedActiveOrganization extends Omit<
+  ActiveOrganization,
+  "members"
+> {
+  members: ExtendedMember[];
+}
 
 export function OrganizationCard(props: {
   session: Session | null;
   activeOrganization: ActiveOrganization | null;
 }) {
   const organizations = useListOrganizations();
-  const [optimisticOrg, setOptimisticOrg] = useState<ActiveOrganization | null>(
-    props.activeOrganization,
-  );
+  const [optimisticOrg, setOptimisticOrg] =
+    useState<ExtendedActiveOrganization | null>(
+      props.activeOrganization
+        ? {
+            ...props.activeOrganization,
+            members: props.activeOrganization.members as ExtendedMember[],
+          }
+        : null,
+    );
   const [isRevoking, setIsRevoking] = useState<string[]>([]);
+  const [faculties, setFaculties] = useState<Faculty[]>([]);
+  const [_loadingFaculties, setLoadingFaculties] = useState(false);
+  const assignFacultyMutation = useAssignFacultyToMemberMutation();
+
+  const { data } = useSession();
+  const session = data || props.session;
+  // Fetch faculties when organization changes
+  useEffect(() => {
+    if (optimisticOrg?.id) {
+      fetchFaculties(optimisticOrg.id);
+    }
+  }, [optimisticOrg?.id]);
+
   const inviteVariants = {
     hidden: { opacity: 0, height: 0 },
     visible: { opacity: 1, height: "auto" },
     exit: { opacity: 0, height: 0 },
   };
-
-  const { data } = useSession();
-  const session = data || props.session;
-
-  const currentMember = optimisticOrg?.members.find(
-    (member) => member.userId === session?.user.id,
+  const fetchFaculties = async (organizationId: string) => {
+    setLoadingFaculties(true);
+    try {
+      const response = await fetch(
+        `/api/faculties?organizationId=${organizationId}`,
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setFaculties(data);
+      }
+    } catch (error) {
+      console.error("Error fetching faculties:", error);
+      toast.error("Failed to load faculties");
+    } finally {
+      setLoadingFaculties(false);
+    }
+  };
+  const currentMember = optimisticOrg?.members?.find(
+    (member) => member?.userId === session?.user?.id,
   );
 
   return (
@@ -93,26 +156,32 @@ export function OrganizationCard(props: {
               >
                 <p className="sm text-sm">Personal</p>
               </DropdownMenuItem>
-              {organizations.data?.map((org) => (
+              {organizations.data?.map((org, index) => (
                 <DropdownMenuItem
                   className="py-1"
-                  key={org.id}
+                  key={org?.id || index}
                   onClick={async () => {
-                    if (org.id === optimisticOrg?.id) {
+                    if (org?.id === optimisticOrg?.id) {
                       return;
                     }
                     setOptimisticOrg({
                       members: [],
                       invitations: [],
                       ...org,
-                    });
+                    } as ExtendedActiveOrganization);
                     const { data } = await organization.setActive({
                       organizationId: org.id,
                     });
-                    setOptimisticOrg(data);
+                    if (data) {
+                      setOptimisticOrg({
+                        ...data,
+                        members: data.members as ExtendedMember[],
+                        id: data.id || "",
+                      });
+                    }
                   }}
                 >
-                  <p className="sm text-sm">{org.name}</p>
+                  <p className="sm text-sm">{org?.name}</p>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -134,24 +203,24 @@ export function OrganizationCard(props: {
           <div>
             <p>{optimisticOrg?.name || "Personal"}</p>
             <p className="text-muted-foreground text-xs">
-              {optimisticOrg?.members.length || 1} members
+              {optimisticOrg?.members?.length || 1} members
             </p>
           </div>
         </div>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-8 md:flex-row">
-          <div className="flex flex-grow flex-col gap-2">
+          <div className="flex grow flex-col gap-2">
             <p className="border-b-2 border-b-foreground/10 font-medium">
               Members
             </p>
             <div className="flex flex-col gap-2">
-              {optimisticOrg?.members.map((member) => (
+              {optimisticOrg?.members?.map((member) => (
                 <div
-                  className="flex items-center justify-between"
+                  className="flex flex-wrap items-center justify-between"
                   key={member.id}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Avatar className="h-9 w-9 sm:flex">
                       <AvatarImage
                         className="object-cover"
@@ -166,23 +235,56 @@ export function OrganizationCard(props: {
                       <p className="text-muted-foreground text-xs">
                         {member.role}
                       </p>
+                      {member.faculty && (
+                        <p className="text-muted-foreground text-xs">
+                          Faculty: {member.faculty.name}
+                        </p>
+                      )}
                     </div>
                   </div>
-                  {member.role !== "owner" &&
-                    (currentMember?.role === "owner" ||
-                      currentMember?.role === "admin") && (
-                      <Button
-                        onClick={() => {
-                          organization.removeMember({
-                            memberIdOrEmail: member.id,
-                          });
-                        }}
-                        size="sm"
-                        variant="destructive"
-                      >
-                        {currentMember?.id === member.id ? "Leave" : "Remove"}
-                      </Button>
-                    )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(currentMember?.role === "owner" ||
+                      currentMember?.role === "admin") &&
+                      member.role === "member" && (
+                        <Select
+                          disabled={assignFacultyMutation.isPending}
+                          onValueChange={(value) =>
+                            assignFacultyMutation.mutate({
+                              memberId: member.id,
+                              facultyId: value === "none" ? null : value,
+                              organizationId: optimisticOrg.id,
+                            })
+                          }
+                          value={member.facultyId || ""}
+                        >
+                          <SelectTrigger className="w-[120px]">
+                            <SelectValue placeholder="Assign Faculty" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {faculties.map((faculty) => (
+                              <SelectItem key={faculty.id} value={faculty.id}>
+                                {faculty.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    {member.role !== "owner" &&
+                      (currentMember?.role === "owner" ||
+                        currentMember?.role === "admin") && (
+                        <Button
+                          onClick={() => {
+                            organization.removeMember({
+                              memberIdOrEmail: member.id,
+                            });
+                          }}
+                          size="sm"
+                          variant="destructive"
+                        >
+                          {currentMember?.id === member.id ? "Leave" : "Remove"}
+                        </Button>
+                      )}
+                  </div>
                 </div>
               ))}
               {!optimisticOrg?.id && (
@@ -203,23 +305,23 @@ export function OrganizationCard(props: {
               )}
             </div>
           </div>
-          <div className="flex flex-grow flex-col gap-2">
+          <div className="flex grow flex-col gap-2">
             <p className="border-b-2 border-b-foreground/10 font-medium">
               Invites
             </p>
             <div className="flex flex-col gap-2">
               <AnimatePresence>
                 {optimisticOrg?.invitations
-                  .filter((invitation) => invitation.status === "pending")
+                  ?.filter((invitation) => invitation.status === "pending")
                   .map((invitation) => (
                     <motion.div
-                      className="flex items-center justify-between"
-                      key={invitation.id}
-                      variants={inviteVariants}
-                      initial="hidden"
                       animate="visible"
+                      className="flex items-center justify-between"
                       exit="exit"
+                      initial="hidden"
+                      key={invitation.id}
                       layout
+                      variants={inviteVariants}
                     >
                       <div>
                         <p className="text-sm">{invitation.email}</p>
@@ -248,18 +350,20 @@ export function OrganizationCard(props: {
                                       (id) => id !== invitation.id,
                                     ),
                                   );
-                                  setOptimisticOrg({
-                                    ...optimisticOrg,
-                                    invitations:
-                                      optimisticOrg?.invitations.filter(
-                                        (inv) => inv.id !== invitation.id,
-                                      ),
-                                  });
+                                  if (optimisticOrg) {
+                                    setOptimisticOrg({
+                                      ...optimisticOrg,
+                                      invitations:
+                                        optimisticOrg.invitations?.filter(
+                                          (inv) => inv.id !== invitation.id,
+                                        ),
+                                    });
+                                  }
                                 },
                                 onError: (ctx) => {
                                   toast.error(ctx.error.message);
                                   setIsRevoking(
-                                    isRevoking.filter(
+                                    isRevoking?.filter(
                                       (id) => id !== invitation.id,
                                     ),
                                   );
@@ -285,10 +389,13 @@ export function OrganizationCard(props: {
                     </motion.div>
                   ))}
               </AnimatePresence>
-              {optimisticOrg?.invitations.length === 0 && (
-                <motion.p className="text-muted-foreground text-sm" initial={{ opacity: 0 }}
+              {optimisticOrg?.invitations?.length === 0 && (
+                <motion.p
                   animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}>
+                  className="text-muted-foreground text-sm"
+                  exit={{ opacity: 0 }}
+                  initial={{ opacity: 0 }}
+                >
                   No Active Invitations
                 </motion.p>
               )}
@@ -300,15 +407,21 @@ export function OrganizationCard(props: {
             </div>
           </div>
         </div>
-        <div className="mt-4 flex w-full justify-end">
+        <div className="mt-4 flex w-full justify-end gap-2">
           <div>
             <div>
-              {optimisticOrg?.id && (
-                <InviteMemberDialog
-                  optimisticOrg={optimisticOrg}
-                  setOptimisticOrg={setOptimisticOrg}
-                />
-              )}
+              {optimisticOrg?.id &&
+                (currentMember?.role === "owner" ||
+                  currentMember?.role === "admin") && (
+                  <InviteMemberDialog
+                    optimisticOrg={
+                      optimisticOrg as unknown as ActiveOrganization
+                    }
+                    setOptimisticOrg={(org) =>
+                      setOptimisticOrg(org as ExtendedActiveOrganization)
+                    }
+                  />
+                )}
             </div>
           </div>
         </div>
@@ -317,7 +430,7 @@ export function OrganizationCard(props: {
   );
 }
 
-function CreateOrganizationDialog({ currentMember }) {
+function CreateOrganizationDialog({ currentMember }: any) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [loading, setLoading] = useState(false);
@@ -328,7 +441,7 @@ function CreateOrganizationDialog({ currentMember }) {
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string>("");
 
   // Defensive: handle undefined currentMember and currentMember.user
-  const userImage = currentMember && currentMember.user ? currentMember.user.image : undefined;
+  const userImage = currentMember?.user?.image;
 
   useEffect(() => {
     if (!isSlugEdited) {
@@ -342,7 +455,9 @@ function CreateOrganizationDialog({ currentMember }) {
       const url = URL.createObjectURL(croppedAvatar);
       setAvatarPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
-    } else if (userImage) {
+    }
+    // Use the userImage variable which is already safely accessed
+    if (userImage) {
       setAvatarPreviewUrl(userImage);
     } else {
       setAvatarPreviewUrl("");
@@ -358,13 +473,12 @@ function CreateOrganizationDialog({ currentMember }) {
     }
   }, [open]);
 
-
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger asChild>
         <Button className="w-full gap-2" size="sm" variant="default">
           <PlusIcon />
-          <p>New Organization</p>
+          <p className="hidden lg:block">New Organization</p>
         </Button>
       </DialogTrigger>
       <DialogContent className="w-11/12 sm:max-w-[425px]">
@@ -397,8 +511,8 @@ function CreateOrganizationDialog({ currentMember }) {
           <div className="space-y-1.5">
             <Label>Avatar</Label>
             <AvatarInput
-              src={avatarPreviewUrl}
               onImageCropped={setCroppedAvatar}
+              src={avatarPreviewUrl}
             />
           </div>
         </div>
@@ -409,8 +523,8 @@ function CreateOrganizationDialog({ currentMember }) {
               setLoading(true);
               await organization.create(
                 {
-                  name: name,
-                  slug: slug,
+                  name,
+                  slug,
                   logo: logo || undefined,
                   keepCurrentActiveOrganization: false,
                 },
@@ -441,7 +555,6 @@ function CreateOrganizationDialog({ currentMember }) {
     </Dialog>
   );
 }
-
 function InviteMemberDialog({
   setOptimisticOrg,
   optimisticOrg,
@@ -452,9 +565,9 @@ function InviteMemberDialog({
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
-  const [loading, setLoading] = useState(false);
+  const [loading, _setLoading] = useState(false);
   return (
-    <Dialog>
+    <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger asChild>
         <Button className="w-full gap-2" size="sm" variant="secondary">
           <MailPlus size={16} />
@@ -483,7 +596,6 @@ function InviteMemberDialog({
             <SelectContent>
               <SelectItem value="admin">Admin</SelectItem>
               <SelectItem value="member">Member</SelectItem>
-              <SelectItem value="PROFESSOR">Professor</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -493,9 +605,8 @@ function InviteMemberDialog({
               disabled={loading}
               onClick={async () => {
                 const invite = organization.inviteMember({
-                  email: email,
+                  email,
                   role: role as "member",
-                  resend: false,
                   fetchOptions: {
                     throw: true,
                     onSuccess: (ctx) => {

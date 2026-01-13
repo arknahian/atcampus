@@ -1,8 +1,7 @@
-import { NextRequest } from "next/server";
-
-import { getJobDataInclude, JobsPage } from "@/types/types";
-import { prisma } from "@/lib/db";
+import type { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { getJobDataInclude, type JobsPage } from "@/types/types";
 
 export async function GET(req: NextRequest) {
   try {
@@ -16,7 +15,7 @@ export async function GET(req: NextRequest) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const saveJobs = await prisma.saveJob.findMany({
+    const saveJobs = await prisma.savedJob.findMany({
       where: {
         userId: user.id,
       },

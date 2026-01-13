@@ -1,23 +1,30 @@
 import "@/app/globals.css";
 
-import { fontGeist, fontHeading, fontSans, fontUrban } from "@/assets/fonts";
-import ReactQueryProvider from "@/utils/ReactQueryProvider";
 import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin";
 import { ThemeProvider } from "next-themes";
 import { extractRouterConfig } from "uploadthing/server";
-
-import { cn, constructMetadata } from "@/lib/utils";
-import { Toaster } from "@/components/ui/sonner";
+import { ourFileRouter } from "@/app/api/uploadthing/core";
+import { fontGeist, fontHeading, fontSans, fontUrban } from "@/assets/fonts";
 import { Analytics } from "@/components/analytics";
 import ModalProvider from "@/components/modals/providers";
 import { TailwindIndicator } from "@/components/tailwind-indicator";
-import { ourFileRouter } from "@/app/api/uploadthing/core";
+import { Toaster } from "@/components/ui/sonner";
+import { cn, constructMetadata } from "@/lib/utils";
+import ReactQueryProvider from "@/utils/ReactQueryProvider";
 
 interface RootLayoutProps {
   children: React.ReactNode;
 }
 
 export const metadata = constructMetadata();
+import { connection } from "next/server"; // [!code ++]
+import { Suspense } from "react"; // [!code ++]
+
+async function UTSSR() {
+  await connection(); // [!code ++]
+
+  return <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />;
+}
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
@@ -25,24 +32,26 @@ export default function RootLayout({ children }: RootLayoutProps) {
       <head />
       <body
         className={cn(
-          "bg-background min-h-screen font-sans antialiased",
+          "min-h-screen bg-background font-sans antialiased",
           fontSans.variable,
           fontUrban.variable,
           fontHeading.variable,
           fontGeist.variable,
         )}
       >
-        <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />
+        <Suspense>
+          <UTSSR />
+        </Suspense>
         <ReactQueryProvider>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
-            enableSystem
             disableTransitionOnChange
+            enableSystem
           >
             <ModalProvider>{children}</ModalProvider>
             <Analytics />
-            <Toaster richColors closeButton />
+            <Toaster closeButton richColors />
             <TailwindIndicator />
           </ThemeProvider>
         </ReactQueryProvider>

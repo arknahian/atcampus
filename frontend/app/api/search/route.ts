@@ -1,15 +1,14 @@
-import { NextRequest } from "next/server";
-
-import { getPostDataInclude, PostsPage } from "@/types/types";
-import { prisma } from "@/lib/db";
+import type { NextRequest } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { getPostDataInclude, type PostsPage } from "@/types/types";
 
 export async function GET(req: NextRequest) {
   try {
     const q = req.nextUrl.searchParams.get("q") || "";
     const cursor = req.nextUrl.searchParams.get("cursor") || undefined;
 
-    const searchQuery = q.split(" ").join(" & ");
+    // const searchQuery = q.split(" ").join(" & ");
 
     const pageSize = 10;
 

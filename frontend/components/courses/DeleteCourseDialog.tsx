@@ -1,4 +1,4 @@
-import { PostData } from "@/types/types";
+import type { CourseData } from "@/types/types";
 
 import LoadingButton from "../feed/LoadingButton";
 import { Button } from "../ui/button";
@@ -11,29 +11,29 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 
-// import { useDeleteJobMutation } from "./mutations";
+import { useDeleteCourseMutation } from "./mutations";
 
-interface DeletePostDialogProps {
-  post: PostData;
+interface DeleteCourseDialogProps {
+  course: CourseData;
   open: boolean;
   onClose: () => void;
 }
 
-export default function DeletePostDialog({
-  post,
+export default function DeleteCourseDialog({
+  course,
   open,
   onClose,
-}: DeletePostDialogProps) {
-  // const mutation = useDeleteJobMutation();
+}: DeleteCourseDialogProps) {
+  const mutation = useDeleteCourseMutation();
 
   function handleOpenChange(open: boolean) {
-    // if (!open || !mutation.isPending) {
-    //   onClose();
-    // }
+    if (!(open && mutation.isPending)) {
+      onClose();
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete post?</DialogTitle>
@@ -43,17 +43,17 @@ export default function DeletePostDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          {/* <LoadingButton
-            variant="destructive"
-            onClick={() => mutation.mutate(job.id, { onSuccess: onClose })}
+          <LoadingButton
             loading={mutation.isPending}
+            onClick={() => mutation.mutate(course.id, { onSuccess: onClose })}
+            variant="destructive"
           >
             Delete
-          </LoadingButton> */}
+          </LoadingButton>
           <Button
-            variant="outline"
+            disabled={mutation.isPending}
             onClick={onClose}
-            // disabled={mutation.isPending}
+            variant="outline"
           >
             Cancel
           </Button>

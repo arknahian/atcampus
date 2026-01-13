@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 // import { imageRemove } from "@/actions/image-remove";
 // import { deleteProduct } from "@/actions/product";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
-import { Row } from "@tanstack/react-table";
+import type { Row } from "@tanstack/react-table";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,18 +28,18 @@ export function DataTableRowActions<TData>({
   const router = useRouter();
 
   //delete product and image
-  const handleDeleteListing = async (id: string, images: string[]) => {
-    const getImageKey = (src: string) =>
-      src.substring(src.lastIndexOf("/") + 1);
+  const handleDeleteListing = async (_id: string, _images: string[]) => {
+    // const getImageKey = (src: string) =>
+    // src.substring(src.lastIndexOf("/") + 1);
     try {
       // Delete all associated images first
-      for (const image of images) {
-        const imageKey = getImageKey(image);
-        // const res = await imageRemove(imageKey);
-        // if (res.success) {
-        //   toast.success(`Image ${imageKey} removed successfully`);
-        // }
-      }
+      // for (const image of images) {
+      //   // const imageKey = getImageKey(image);
+      //   // const res = await imageRemove(imageKey);
+      //   // if (res.success) {
+      //   //   toast.success(`Image ${imageKey} removed successfully`);
+      //   // }
+      // }
 
       // Delete the product after all images are removed
       // await deleteProduct(id);
@@ -53,8 +53,8 @@ export function DataTableRowActions<TData>({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          className="flex size-8 p-0 data-[state=open]:bg-muted"
           variant="ghost"
-          className="data-[state=open]:bg-muted flex size-8 p-0"
         >
           <DotsHorizontalIcon className="size-4" />
           <span className="sr-only">Open menu</span>

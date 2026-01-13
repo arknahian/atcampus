@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  reactCompiler: true,
+  // cacheComponents: true,
   experimental: {
     staleTimes: {
       dynamic: 30,
@@ -41,14 +43,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  rewrites: async () => {
-    return [
-      {
-        source: "/hashtag/:tag",
-        destination: "/search?q=%23:tag",
-      },
-    ];
-  },
+  rewrites: async () => [
+    {
+      source: "/hashtag/:tag",
+      destination: "/search?q=%23:tag",
+    },
+  ],
 };
 
 export default nextConfig;

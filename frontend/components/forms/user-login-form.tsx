@@ -1,22 +1,19 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { signInEmailAction } from "@/actions/sign-in-email.action";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import * as React from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-
-import { signIn } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
-import { loginSchema, TLogin } from "@/lib/validations/auth";
-import { buttonVariants } from "@/components/ui/button";
+import { signInEmailAction } from "@/actions/sign-in-email.action";
+import { Icons } from "@/components/shared/icons";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Icons } from "@/components/shared/icons";
-
-import { SignInOauthButton } from "../auth/sign-in-oauth-button";
+import { signIn } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+import { loginSchema, type TLogin } from "@/lib/validations/auth";
 
 interface UserAuthFormProps extends React.HTMLAttributes<HTMLDivElement> {
   type?: string;
@@ -35,6 +32,8 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
   const [isGoogleLoading, setIsGoogleLoading] = React.useState<boolean>(false);
 
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from") || "/";
 
   async function onSubmit(data: TLogin) {
     setIsLoading(true);
@@ -50,7 +49,8 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
       toast.success("Login successfully", {
         description: res.message,
       });
-      router.push("/");
+      // Redirect to the intended destination or home page
+      router.push(from);
     }
     setIsLoading(false);
   }
@@ -64,17 +64,17 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
               Email
             </Label>
             <Input
-              id="email"
-              placeholder="name@example.com"
-              type="email"
               autoCapitalize="none"
               autoComplete="email"
               autoCorrect="off"
               disabled={isLoading || isGoogleLoading}
+              id="email"
+              placeholder="name@example.com"
+              type="email"
               {...register("email")}
             />
             {errors?.email && (
-              <p className="px-1 text-xs text-red-600">
+              <p className="px-1 text-red-600 text-xs">
                 {errors.email.message}
               </p>
             )}
@@ -85,35 +85,39 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
                 Password
               </Label>
               <Link
-                tabIndex={-1}
+                className="text-muted-foreground text-sm italic hover:text-foreground"
                 href="/forgot-password"
-                className="text-muted-foreground hover:text-foreground text-sm italic"
+                tabIndex={-1}
               >
                 Forgot password?
               </Link>
             </div>
             <Input
-              id="password"
-              placeholder="********"
-              type="password"
               autoCapitalize="none"
               autoComplete="none"
               autoCorrect="off"
               disabled={isLoading || isGoogleLoading}
+              id="password"
+              placeholder="********"
+              type="password"
               {...register("password")}
             />
             {errors?.password && (
-              <p className="px-1 text-xs text-red-600">
+              <p className="px-1 text-red-600 text-xs">
                 {errors?.email?.message}
               </p>
             )}
           </div>
-          <button className={cn(buttonVariants())} disabled={isLoading}>
+          <Button
+            className={cn(buttonVariants({ variant: "default" }))}
+            disabled={isLoading}
+            type="submit"
+          >
             {isLoading && (
               <Icons.spinner className="mr-2 size-4 animate-spin" />
             )}
             {type === "register" ? "Sign Up with Email" : "Sign In with Email"}
-          </button>
+          </Button>
         </div>
       </form>
       <div className="relative">
@@ -121,24 +125,24 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
           <span className="w-full border-t" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background text-muted-foreground px-2">
+          <span className="bg-background px-2 text-muted-foreground">
             Or continue with
           </span>
         </div>
       </div>
       {/* <SignInOauthButton provider="google" /> */}
-      <button
-        type="button"
-        className={cn(buttonVariants({ variant: "outline" }))}
+      <Button
+        className={cn(buttonVariants({ variant: "default" }))}
+        disabled={isLoading || isGoogleLoading}
         onClick={async () => {
           setIsGoogleLoading(true);
           await signIn.social({
             provider: "google",
-            callbackURL: "/",
+            callbackURL: from, // Use the 'from' parameter for OAuth callback
             errorCallbackURL: "/login/error",
           });
         }}
-        disabled={isLoading || isGoogleLoading}
+        type="button"
       >
         {isGoogleLoading ? (
           <Icons.spinner className="mr-2 size-4 animate-spin" />
@@ -146,7 +150,7 @@ export function UserAuthForm({ className, type, ...props }: UserAuthFormProps) {
           <Icons.google className="mr-2 size-4" />
         )}{" "}
         Google
-      </button>
+      </Button>
     </div>
   );
 }
